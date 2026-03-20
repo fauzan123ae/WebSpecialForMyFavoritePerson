@@ -60,19 +60,25 @@ const IntroStep = ({ onStart }: { onStart: () => void }) => {
     }, []);
 
     // 🔥 Ambil pesan sesuai waktu (TIDAK LOOP)
-    const messages = (() => {
-        const h = new Date().getHours();
+const messages = (() => {
+    const h = new Date().getHours();
 
         if (h < 4) {
-            return ["Selamat Malam Kamu", "Jangan tidur malam", "Semoga mimpi indah ❤️"];
+            return ["Selamat Malam Kamu", "Jangan tidur kemalaman", "Semoga mimpi indah ❤️"];
         } else if (h < 11) {
             return ["Selamat Pagi kamu", "Jangan lupa sarapan", "Semoga harimu menyenangkan ❤️"];
         } else if (h < 15) {
             return ["Selamat Siang kamu", "Jangan lupa makan siang", "Jangan lupa shalat dzuhur ❤️"];
-        } else if (h < 20) {
+        } else if (h < 18) {
             return ["Selamat Sore kamu", "Jangan lupa mandi 😆", "Jangan lupa shalat ashar ❤️"];
+        } else if (h < 19) {
+            // Rentang jam 18:00 - 18:59
+            return ["Selamat Petang kamu", "Waktunya istirahat sejenak", "Jangan lupa shalat maghrib ❤️"];
+        } else if (h < 24) {
+            // Rentang jam 19:00 - 23:59
+            return ["Selamat Malam Kamu", "Jangan begadang", "Jangan lupa shalat isya ❤️"];
         } else {
-            return ["Selamat Malam Kamu", "Jangan begadang", "Semoga mimpi indah ❤️"];
+            return ["Selamat Malam Kamu", "Semoga mimpi indah ❤️"];
         }
     })();
 
