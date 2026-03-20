@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, X, Circle, Sparkles } from 'lucide-react';
+
 
 // --- Background Particles ---
 const BackgroundHearts = () => {
@@ -43,6 +44,119 @@ const BackgroundHearts = () => {
     );
 };
 
+// --- Step 0: Intro ---
+const IntroStep = ({ onStart }: { onStart: () => void }) => {
+    const [text, setText] = useState("");
+    const [showButton, setShowButton] = useState(false);
+    const [positions, setPositions] = useState<{ x: number; y: number }[]>([]);
+
+    // 🔥 Generate particles (aman dari SSR)
+    useEffect(() => {
+        const generated = [...Array(25)].map(() => ({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+        }));
+        setPositions(generated);
+    }, []);
+
+    // 🔥 Ambil pesan sesuai waktu (TIDAK LOOP)
+    const messages = (() => {
+        const h = new Date().getHours();
+
+        if (h < 4) {
+            return ["Selamat Malam Kamu", "Jangan tidur malam", "Semoga mimpi indah ❤️"];
+        } else if (h < 11) {
+            return ["Selamat Pagi kamu", "Jangan lupa sarapan", "Semoga harimu menyenangkan ❤️"];
+        } else if (h < 15) {
+            return ["Selamat Siang kamu", "Jangan lupa makan siang", "Jangan lupa shalat dzuhur ❤️"];
+        } else if (h < 20) {
+            return ["Selamat Sore kamu", "Jangan lupa mandi 😆", "Jangan lupa shalat ashar ❤️"];
+        } else {
+            return ["Selamat Malam Kamu", "Jangan begadang", "Semoga mimpi indah ❤️"];
+        }
+    })();
+
+    // 🔥 Typing effect (sekali jalan, tidak ulang)
+    useEffect(() => {
+        let i = 0;
+        let j = 0;
+        let current = "";
+
+        const type = () => {
+            if (j >= messages.length) {
+                setShowButton(true); // ✅ munculin tombol setelah selesai
+                return;
+            }
+
+            const fullText = messages[j];
+            current = fullText.substring(0, i++);
+            setText(current);
+
+            if (current === fullText) {
+                i = 0;
+                j++;
+                setTimeout(type, 1200);
+            } else {
+                setTimeout(type, 50);
+            }
+        };
+
+        type();
+    }, []);
+
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full h-full flex flex-col items-center justify-center bg-[#232741] relative overflow-hidden"
+        >
+            {/* 🌌 PARTICLES */}
+            {positions.map((pos, i) => (
+                <motion.div
+                    key={i}
+                    className="absolute w-1.5 h-1.5 bg-white/30 rounded-full"
+                    initial={{
+                        x: pos.x,
+                        y: pos.y,
+                        opacity: 0
+                    }}
+                    animate={{
+                        opacity: [0, 1, 0],
+                        y: pos.y - 150
+                    }}
+                    transition={{
+                        duration: 6 + Math.random() * 5,
+                        repeat: Infinity,
+                        delay: i * 0.2,
+                        ease: "linear"
+                    }}
+                />
+            ))}
+
+            {/* ✨ TEXT */}
+            <h3 className="text-4xl sm:text-5xl text-white font-[Caveat] text-center z-10">
+                {text}
+            </h3>
+
+            {/* ❤️ BUTTON (muncul setelah selesai) */}
+            <AnimatePresence>
+                {showButton && (
+                    <motion.button
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        onClick={onStart}
+                        className="mt-10 px-8 py-3 bg-red-500 text-white rounded-full shadow-lg hover:scale-105 transition z-10"
+                    >
+                        Mulai ❤️
+                    </motion.button>
+                )}
+            </AnimatePresence>
+        </motion.div>
+    );
+};
+
 // --- Step 1: Love Mode ---
 const LoveModeStep = ({ onComplete }: { onComplete: () => void }) => {
     const [isOn, setIsOn] = useState(false);
@@ -59,9 +173,20 @@ const LoveModeStep = ({ onComplete }: { onComplete: () => void }) => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.05, filter: 'blur(10px)' }}
-            className="flex flex-col items-center justify-center relative z-10"
+            className="flex flex-col items-center justify-center relative z-10 w-full h-full"
         >
+            {/* ✅ BACKGROUND KHUSUS STEP 1 */}
+            <div className="absolute inset-0 -z-10">
+                <img
+                    src="/wp1.png"
+                    alt="bg"
+                    className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black/30" />
+            </div>
+
             <div className={`backdrop-blur-2xl p-12 rounded-[3rem] transition-all duration-1000 ease-in-out flex flex-col items-center space-y-10 border border-white/10 ${isOn ? 'bg-red-500/10 shadow-[0_0_80px_rgba(239,68,68,0.2)] border-red-500/20' : 'bg-white/5 shadow-2xl'}`}>
+
                 <div className="relative">
                     <motion.div
                         animate={isOn ? {
@@ -81,8 +206,7 @@ const LoveModeStep = ({ onComplete }: { onComplete: () => void }) => {
 
                     <button
                         onClick={() => setIsOn(!isOn)}
-                        className={`group relative w-32 h-16 rounded-full transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] p-1.5 focus:outline-none ${isOn ? 'bg-red-500 shadow-[0_0_30px_rgba(239,68,68,0.5)]' : 'bg-white/10'
-                            }`}
+                        className={`group relative w-32 h-16 rounded-full transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] p-1.5 focus:outline-none ${isOn ? 'bg-red-500 shadow-[0_0_30px_rgba(239,68,68,0.5)]' : 'bg-white/10'}`}
                     >
                         <motion.div
                             animate={{ x: isOn ? 64 : 0 }}
@@ -123,7 +247,6 @@ const LoveModeStep = ({ onComplete }: { onComplete: () => void }) => {
         </motion.div>
     );
 };
-
 // --- Step 2: Tic-Tac-Toe ---
 const TicTacToeStep = ({ onComplete }: { onComplete: () => void }) => {
     const [board, setBoard] = useState(Array(9).fill(null));
@@ -149,7 +272,6 @@ const TicTacToeStep = ({ onComplete }: { onComplete: () => void }) => {
         const emptyIndices = currentBoard.map((v, i) => v === null ? i : null).filter(v => v !== null) as number[];
         if (emptyIndices.length === 0) return;
 
-        // Extra Easy AI: Purposely avoid the center and pick random spots
         const nonCenterIndices = emptyIndices.filter(i => i !== 4);
         const targetIndex = nonCenterIndices.length > 0
             ? nonCenterIndices[Math.floor(Math.random() * nonCenterIndices.length)]
@@ -186,7 +308,7 @@ const TicTacToeStep = ({ onComplete }: { onComplete: () => void }) => {
     useEffect(() => {
         if (winner === 'X') {
             setMessage("Kamu Memenangkan");
-            setTimeout(() => onComplete(), 3500); // Increased timeout to wait for staggered animation
+            setTimeout(() => onComplete(), 3500);
         } else if (winner === 'O' || winner === 'draw') {
             setMessage(winner === 'draw' ? "Seri! Coba lagi yaa ❤️" : "Hampir! Sekali lagi...");
             setTimeout(() => {
@@ -202,17 +324,29 @@ const TicTacToeStep = ({ onComplete }: { onComplete: () => void }) => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="flex flex-col items-center justify-center space-y-10 relative z-10"
+            className="flex flex-col items-center justify-center space-y-10 relative z-10 w-full h-full"
         >
+
+            {/* ✅ BACKGROUND KHUSUS STEP 2 */}
+            <div className="absolute inset-0 -z-10">
+                <img
+                    src="/wp1.png"
+                    alt="bg"
+                    className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black/30" />
+            </div>
+
             <h2 className="text-4xl font-playfair text-white text-center drop-shadow-lg max-w-xs whitespace-pre-line leading-tight">
                 {winner === 'X' ? "Kamu Memenangkan" : message}
             </h2>
+
             <div className="grid grid-cols-3 gap-3 p-4 bg-white/5 backdrop-blur-md rounded-3xl border border-white/10 shadow-2xl">
                 {board.map((square, i) => (
                     <button
                         key={i}
                         onClick={() => handleSquareClick(i)}
-                        className="w-20 h-20 sm:w-24 sm:h-24 bg-white/10 rounded-2xl flex items-center justify-center border border-white/10 hover:bg-white/20 transition-all duration-300 group"
+                        className="w-20 h-20 sm:w-24 sm:h-24 bg-white/10 rounded-2xl flex items-center justify-center border border-white/10 hover:bg-white/20 transition-all duration-300"
                     >
                         <AnimatePresence mode="wait">
                             {square === 'X' ? (
@@ -220,15 +354,14 @@ const TicTacToeStep = ({ onComplete }: { onComplete: () => void }) => {
                                     key={winner === 'X' ? "heart" : "x"}
                                     initial={{ scale: 0 }}
                                     animate={{ scale: 1 }}
-                                    transition={winner === 'X' ? { delay: i * 0.15, type: 'spring' } : {}}
                                 >
-                                    {winner === 'X' ?
-                                        <Heart className="w-12 h-12 text-red-500 fill-red-500 filter drop-shadow-[0_0_10px_rgba(239,68,68,0.8)]" /> :
-                                        <X className="w-12 h-12 text-white/80" />
+                                    {winner === 'X'
+                                        ? <Heart className="w-12 h-12 text-red-500 fill-red-500" />
+                                        : <X className="w-12 h-12 text-white/80" />
                                     }
                                 </motion.div>
                             ) : square === 'O' ? (
-                                <motion.div key="o" initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
                                     <Circle className="w-12 h-12 text-pink-300 opacity-50" />
                                 </motion.div>
                             ) : null}
@@ -253,6 +386,7 @@ const TicTacToeStep = ({ onComplete }: { onComplete: () => void }) => {
 };
 
 // --- Step 3: Love Meter ---
+// --- Step 3: Love Meter ---
 const LoveMeterStep = ({ onComplete }: { onComplete: () => void }) => {
     const [progress, setProgress] = useState(0);
 
@@ -270,7 +404,7 @@ const LoveMeterStep = ({ onComplete }: { onComplete: () => void }) => {
         return () => clearInterval(interval);
     }, [onComplete]);
 
-    // SVG parameters for the semi-circle
+    // SVG parameters
     const radius = 90;
     const circumference = Math.PI * radius;
     const dashOffset = circumference - (progress / 100) * circumference;
@@ -280,12 +414,21 @@ const LoveMeterStep = ({ onComplete }: { onComplete: () => void }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="flex flex-col items-center justify-center space-y-12 w-full max-w-lg px-6 relative z-10"
+            className="flex flex-col items-center justify-center space-y-12 w-full px-6 relative z-10 h-full"
         >
-            <div className="relative w-full aspect-[2/1] flex flex-col items-center justify-end overflow-hidden">
-                {/* SVG Gauge */}
+            {/* BACKGROUND FULL PAGE */}
+            <div className="absolute inset-0 -z-10">
+                <img
+                    src="/wp1.png"
+                    alt="bg"
+                    className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black/30" />
+            </div>
+
+            {/* LOVE METER CONTAINER */}
+            <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden">
                 <svg viewBox="0 0 200 100" className="w-full h-full absolute top-0 overflow-visible">
-                    {/* Background Path (Gray) */}
                     <path
                         d="M 10,100 A 90,90 0 0 1 190,100"
                         fill="none"
@@ -293,7 +436,6 @@ const LoveMeterStep = ({ onComplete }: { onComplete: () => void }) => {
                         strokeWidth="12"
                         strokeLinecap="round"
                     />
-                    {/* Progress Path (Red) */}
                     <motion.path
                         d="M 10,100 A 90,90 0 0 1 190,100"
                         fill="none"
@@ -320,14 +462,18 @@ const LoveMeterStep = ({ onComplete }: { onComplete: () => void }) => {
                     >
                         <Heart className="w-16 h-16 text-red-500 fill-red-500 mb-2" />
                     </motion.div>
+
                     <div className="text-6xl font-black text-white font-mono tracking-tighter">
                         {progress}<span className="text-red-400 text-3xl">%</span>
                     </div>
-                    <span className="text-2xl text-white/60 font-playfair italic mt-2 tracking-widest">Love Intensity</span>
+
+                    <span className="text-2xl text-white/60 font-playfair italic mt-2 tracking-widest">
+                        Love Intensity
+                    </span>
                 </div>
             </div>
 
-            {/* Progress Bar for consistency */}
+            {/* PROGRESS BAR */}
             <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden border border-white/5">
                 <motion.div
                     className="h-full bg-gradient-to-r from-red-500 to-pink-500"
@@ -340,12 +486,13 @@ const LoveMeterStep = ({ onComplete }: { onComplete: () => void }) => {
 
 // --- Step 4: Typewriter ---
 const TypewriterStep = ({ onComplete }: { onComplete: () => void }) => {
-    const text = "Happy Valentine!!!!";
+    const text = "HAII PUTRI AMANDA KHOIRUNISA❤️❤️❤️";
     const [displayedText, setDisplayedText] = useState("");
     const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         let timer: NodeJS.Timeout;
+
         if (!isDeleting && displayedText !== text) {
             timer = setTimeout(() => {
                 setDisplayedText(text.slice(0, displayedText.length + 1));
@@ -359,6 +506,7 @@ const TypewriterStep = ({ onComplete }: { onComplete: () => void }) => {
         } else if (isDeleting && displayedText === "") {
             onComplete();
         }
+
         return () => clearTimeout(timer);
     }, [displayedText, isDeleting, onComplete, text]);
 
@@ -367,8 +515,19 @@ const TypewriterStep = ({ onComplete }: { onComplete: () => void }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, filter: 'blur(20px)' }}
-            className="flex items-center justify-center p-8 relative z-10"
+            className="flex items-center justify-center p-8 relative z-10 w-full h-full"
         >
+
+            {/* ✅ BACKGROUND STEP 4 */}
+            <div className="absolute inset-0 -z-10">
+                <img
+                    src="/wp1.png"
+                    alt="bg"
+                    className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black/30" />
+            </div>
+
             <h1 className="text-5xl sm:text-8xl font-playfair text-white text-center leading-tight">
                 {displayedText}
                 <motion.span
@@ -380,19 +539,68 @@ const TypewriterStep = ({ onComplete }: { onComplete: () => void }) => {
         </motion.div>
     );
 };
-
-export default function InteractionFlow({ onFlowComplete }: { onFlowComplete: () => void }) {
-    const [step, setStep] = useState(1);
+// --- Step 5: Video ---
+const VideoStep = ({ onComplete }: { onComplete: () => void }) => {
+    const [showButton, setShowButton] = useState(false);
 
     return (
-        <div className="fixed inset-0 z-50 bg-[#060010] flex items-center justify-center overflow-hidden">
-            {/* Visual background layers */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.15)_0%,transparent_70%)]" />
-            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full h-full flex flex-col items-center justify-center relative bg-black"
+        >
+            {/* VIDEO */}
+            <video
+                src="/video.mp4"
+                autoPlay
+                playsInline
+                onEnded={() => setShowButton(true)} // 🔥 muncul setelah video selesai
+                className="absolute w-full h-full object-cover"
+            />
+
+            {/* overlay */}
+            <div className="absolute inset-0 bg-black/40" />
+
+            {/* TEXT */}
+            <motion.h1
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="z-10 text-white text-4xl sm:text-6xl font-playfair text-center"
+            >
+                
+            </motion.h1>
+
+            {/* BUTTON */}
+            <AnimatePresence>
+                {showButton && (
+                    <motion.button
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        onClick={onComplete}
+                        className="z-10 mt-10 px-8 py-3 bg-red-500 text-white rounded-full shadow-lg hover:scale-105 transition"
+                    >
+                        Lanjut yuu ❤️
+                    </motion.button>
+                )}
+            </AnimatePresence>
+        </motion.div>
+    );
+};
+
+export default function InteractionFlow({ onFlowComplete }: { onFlowComplete: () => void }) {
+    const [step, setStep] = useState(0);
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black">
 
             <BackgroundHearts />
 
             <AnimatePresence mode="wait">
+                {step === 0 && (
+                    <IntroStep key="step0" onStart={() => setStep(1)} />
+                )}
                 {step === 1 && (
                     <LoveModeStep key="step1" onComplete={() => setStep(2)} />
                 )}
@@ -403,11 +611,14 @@ export default function InteractionFlow({ onFlowComplete }: { onFlowComplete: ()
                     <LoveMeterStep key="step3" onComplete={() => setStep(4)} />
                 )}
                 {step === 4 && (
-                    <TypewriterStep key="step4" onComplete={() => onFlowComplete()} />
+                    <TypewriterStep key="step4" onComplete={() => setStep(5)} />
+                )}
+                {step === 5 && (
+                    <VideoStep key="step5" onComplete={() => onFlowComplete()} />
                 )}
             </AnimatePresence>
 
-            {/* Corner Glows */}
+            {/* Glow tetap boleh */}
             <div className="absolute -top-24 -left-24 w-96 h-96 bg-red-900/20 blur-[100px] rounded-full" />
             <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-pink-900/20 blur-[100px] rounded-full" />
         </div>
